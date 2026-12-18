@@ -1,0 +1,15 @@
+
+package ScholarshipPaymentSystem;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface FraudAssessmentRepository
+        extends JpaRepository<FraudAssessment, Integer> {
+
+    List<FraudAssessment> findByStudentId(int studentId);
+
+    List<FraudAssessment> findByPaymentId(int paymentId);
+}
+

@@ -1,39 +1,66 @@
+
 package ScholarshipPaymentSystem;
 
 import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
+    private final FraudDetectionService fraudDetectionService;
 
-    public PaymentService(PaymentRepository paymentRepository) {
+    public PaymentService(
+            PaymentRepository paymentRepository,
+            FraudDetectionService fraudDetectionService) {
+
         this.paymentRepository = paymentRepository;
+        this.fraudDetectionService = fraudDetectionService;
     }
 
     public Payment recordPayment(Payment payment) {
 
         if (payment.getAmount() <= 0) {
-            throw new RuntimeException("Payment amount must be greater than zero");
+            throw new RuntimeException(
+                    "Payment amount must be greater than zero");
         }
 
         if (!payment.isStudentConsent()) {
-            throw new RuntimeException("Student consent is required");
+            fraudDetectionService.recordRejectedAttempt(
+                    payment, "Missing student consent", 50);
+            throw new RuntimeException(
+                    "Student consent is required. Suspicious attempt recorded.");
         }
 
-        if (payment.getStudentId() != payment.getAccountHolderStudentId()) {
-            throw new RuntimeException("Third-party account detected. Payment rejected.");
+        if (payment.getStudentId()
+                != payment.getAccountHolderStudentId()) {
+
+            fraudDetectionService.recordRejectedAttempt(
+                    payment, "Third-party account detected", 40);
+
+            throw new RuntimeException(
+                    "Third-party account detected. Suspicious attempt recorded.");
         }
 
-        if (paymentRepository.existsByTransactionReference(payment.getTransactionReference())) {
-            throw new RuntimeException("Duplicate transaction reference");
+        if (paymentRepository.existsByTransactionReference(
+                payment.getTransactionReference())) {
+
+            fraudDetectionService.recordRejectedAttempt(
+                    payment, "Duplicate transaction reference", 50);
+
+            throw new RuntimeException(
+                    "Duplicate transaction reference. Suspicious attempt recorded.");
         }
 
-        payment.setConsentTimestamp(java.time.LocalDateTime.now());
-
+        payment.setConsentTimestamp(LocalDateTime.now());
         payment.setStatus("COMPLETED");
-        return paymentRepository.save(payment);
+
+        Payment savedPayment = paymentRepository.save(payment);
+
+        fraudDetectionService.assessPayment(savedPayment);
+
+        return savedPayment;
     }
 
     public List<Payment> getAllPayments() {
@@ -42,7 +69,8 @@ public class PaymentService {
 
     public Payment getPaymentById(int id) {
         return paymentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Payment not found"));
+                .orElseThrow(() ->
+                        new RuntimeException("Payment not found"));
     }
 
     public List<Payment> getPaymentsByStudentId(int studentId) {

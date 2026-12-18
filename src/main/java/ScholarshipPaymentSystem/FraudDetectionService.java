@@ -1,0 +1,94 @@
+
+
+package ScholarshipPaymentSystem;
+
+import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class FraudDetectionService {
+
+    private final FraudAssessmentRepository repository;
+
+    public FraudDetectionService(FraudAssessmentRepository repository) {
+        this.repository = repository;
+    }
+
+    public FraudAssessment assessPayment(Payment payment) {
+
+        int score = 0;
+        List<String> reasons = new ArrayList<>();
+
+        if (!payment.isStudentConsent()) {
+            score += 50;
+            reasons.add("Missing student consent");
+        }
+
+        if (payment.getStudentId()
+                != payment.getAccountHolderStudentId()) {
+            score += 40;
+            reasons.add("Third-party account detected");
+        }
+
+        if (payment.getAmount() > 50000) {
+            score += 20;
+            reasons.add("Unusually high payment amount");
+        }
+
+        FraudAssessment assessment = new FraudAssessment();
+
+        assessment.setPaymentId(payment.getId());
+        assessment.setStudentId(payment.getStudentId());
+        assessment.setTransactionReference(
+                payment.getTransactionReference());
+
+        assessment.setRiskScore(Math.min(score, 100));
+
+        if (score >= 50) {
+            assessment.setRiskLevel("HIGH");
+        } else if (score >= 20) {
+            assessment.setRiskLevel("MEDIUM");
+        } else {
+            assessment.setRiskLevel("LOW");
+        }
+
+        assessment.setReasons(
+                reasons.isEmpty()
+                        ? "No suspicious activity detected"
+                        : String.join(", ", reasons));
+
+        assessment.setDetectedAt(LocalDateTime.now());
+
+        return repository.save(assessment);
+    }
+
+    public List<FraudAssessment> getAllAssessments() {
+        return repository.findAll();
+    }
+
+    public List<FraudAssessment> getAssessmentsByStudentId(
+            int studentId) {
+        return repository.findByStudentId(studentId);
+    }
+
+
+    public FraudAssessment recordRejectedAttempt(
+            Payment payment, String reason, int score) {
+
+        FraudAssessment assessment = new FraudAssessment();
+
+        assessment.setPaymentId(0);
+        assessment.setStudentId(payment.getStudentId());
+        assessment.setTransactionReference(
+                payment.getTransactionReference());
+        assessment.setRiskScore(score);
+        assessment.setRiskLevel(score >= 50 ? "HIGH" : "MEDIUM");
+        assessment.setReasons(reason);
+        assessment.setDetectedAt(LocalDateTime.now());
+
+        return repository.save(assessment);
+    }
+
+}
