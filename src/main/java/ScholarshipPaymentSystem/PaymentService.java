@@ -10,13 +10,19 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final FraudDetectionService fraudDetectionService;
+    private final MLFraudPredictionService mlFraudPredictionService;
+    private final FraudAssessmentRepository fraudAssessmentRepository;
 
     public PaymentService(
             PaymentRepository paymentRepository,
-            FraudDetectionService fraudDetectionService) {
+            FraudDetectionService fraudDetectionService,
+            MLFraudPredictionService mlFraudPredictionService,
+            FraudAssessmentRepository fraudAssessmentRepository) {
 
         this.paymentRepository = paymentRepository;
         this.fraudDetectionService = fraudDetectionService;
+        this.mlFraudPredictionService = mlFraudPredictionService;
+        this.fraudAssessmentRepository = fraudAssessmentRepository;
     }
 
     public Payment recordPayment(Payment payment) {
@@ -51,6 +57,33 @@ public class PaymentService {
 
             throw new RuntimeException(
                     "Duplicate transaction reference. Suspicious attempt recorded.");
+        }
+
+        int previousAttempts = (int)
+                fraudAssessmentRepository.countByStudentIdAndStatus(
+                        payment.getStudentId(), "CONFIRMED_FRAUD");
+
+        String prediction;
+
+        try {
+            prediction = mlFraudPredictionService.predictFraud(
+                    payment.getAmount(),
+                    payment.isStudentConsent(),
+                    true,
+                    previousAttempts);
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "ML fraud prediction failed", e);
+        }
+
+        if ("FRAUD".equals(prediction)) {
+            fraudDetectionService.recordRejectedAttempt(
+                    payment,
+                    "ML model predicted fraud",
+                    50);
+
+            throw new RuntimeException(
+                    "ML model detected a suspicious payment. Attempt recorded.");
         }
 
         payment.setConsentTimestamp(LocalDateTime.now());
