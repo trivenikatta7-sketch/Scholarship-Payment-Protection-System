@@ -1,4 +1,5 @@
 
+
 package ScholarshipPaymentSystem;
 
 import org.springframework.stereotype.Service;
@@ -13,6 +14,14 @@ public class FraudDetectionService {
 
     public FraudDetectionService(FraudAssessmentRepository repository) {
         this.repository = repository;
+    }
+
+    private long countPreviousSuspiciousAttempts(int studentId) {
+
+        return repository.findByStudentId(studentId)
+                .stream()
+                .filter(a -> a.getRiskScore() > 0)
+                .count();
     }
 
     public FraudAssessment assessPayment(Payment payment) {
@@ -34,6 +43,12 @@ public class FraudDetectionService {
         if (payment.getAmount() > 50000) {
             score += 20;
             reasons.add("Unusually high payment amount");
+        }
+
+        if (score > 0 &&
+                countPreviousSuspiciousAttempts(payment.getStudentId()) >= 2) {
+            score += 30;
+            reasons.add("Repeated suspicious attempts detected");
         }
 
         FraudAssessment assessment = new FraudAssessment();
@@ -65,14 +80,20 @@ public class FraudDetectionService {
     public FraudAssessment recordRejectedAttempt(
             Payment payment, String reason, int score) {
 
+        if (countPreviousSuspiciousAttempts(payment.getStudentId()) >= 2) {
+            score += 30;
+            reason += ", Repeated suspicious attempts detected";
+        }
+
         FraudAssessment assessment = new FraudAssessment();
 
         assessment.setPaymentId(0);
         assessment.setStudentId(payment.getStudentId());
         assessment.setTransactionReference(
                 payment.getTransactionReference());
-        assessment.setRiskScore(score);
-        assessment.setRiskLevel(score >= 50 ? "HIGH" : "MEDIUM");
+        assessment.setRiskScore(Math.min(score, 100));
+        assessment.setRiskLevel(
+                score >= 50 ? "HIGH" : "MEDIUM");
         assessment.setReasons(reason);
         assessment.setDetectedAt(LocalDateTime.now());
 
