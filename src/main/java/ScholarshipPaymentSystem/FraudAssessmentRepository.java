@@ -16,4 +16,6 @@ public interface FraudAssessmentRepository
     List<FraudAssessment> findByStatus(String status);
 
     long countByRiskLevel(String riskLevel);
+
+    long countByStatus(String status);
 }
