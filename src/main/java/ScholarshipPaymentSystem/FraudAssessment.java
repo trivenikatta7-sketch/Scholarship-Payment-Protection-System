@@ -1,5 +1,4 @@
 
-
 package ScholarshipPaymentSystem;
 
 import jakarta.persistence.Entity;
@@ -21,6 +20,7 @@ public class FraudAssessment {
     private int riskScore;
     private String riskLevel;
     private String reasons;
+    private String status = "PENDING";
     private LocalDateTime detectedAt;
 
     public FraudAssessment() {
@@ -76,6 +76,14 @@ public class FraudAssessment {
 
     public void setReasons(String reasons) {
         this.reasons = reasons;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     public LocalDateTime getDetectedAt() {

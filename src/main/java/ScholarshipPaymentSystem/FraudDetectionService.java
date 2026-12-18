@@ -92,4 +92,27 @@ public class FraudDetectionService {
             String riskLevel) {
         return repository.findByRiskLevel(riskLevel.toUpperCase());
     }
+
+    public FraudAssessment updateAssessmentStatus(
+            int id, String status) {
+
+        FraudAssessment assessment = repository.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Fraud assessment not found"));
+
+        if (!status.equals("REVIEWED")
+                && !status.equals("CONFIRMED_FRAUD")
+                && !status.equals("PENDING")) {
+            throw new RuntimeException("Invalid fraud assessment status");
+        }
+
+        assessment.setStatus(status);
+
+        return repository.save(assessment);
+    }
+
+    public List<FraudAssessment> getAssessmentsByStatus(
+            String status) {
+        return repository.findByStatus(status.toUpperCase());
+    }
 }

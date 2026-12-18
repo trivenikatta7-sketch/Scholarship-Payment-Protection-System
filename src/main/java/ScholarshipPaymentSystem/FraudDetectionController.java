@@ -31,4 +31,18 @@ public class FraudDetectionController {
             @PathVariable String riskLevel) {
         return fraudDetectionService.getAssessmentsByRiskLevel(riskLevel);
     }
+
+    @GetMapping("/status/{status}")
+    public List<FraudAssessment> getAssessmentsByStatus(
+            @PathVariable String status) {
+        return fraudDetectionService.getAssessmentsByStatus(status);
+    }
+
+    @PutMapping("/assessments/{id}/status")
+    public FraudAssessment updateAssessmentStatus(
+            @PathVariable int id,
+            @RequestParam String status) {
+        return fraudDetectionService.updateAssessmentStatus(
+                id, status.toUpperCase());
+    }
 }
