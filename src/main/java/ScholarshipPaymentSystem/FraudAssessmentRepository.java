@@ -2,7 +2,6 @@
 package ScholarshipPaymentSystem;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.List;
 
 public interface FraudAssessmentRepository
@@ -11,5 +10,7 @@ public interface FraudAssessmentRepository
     List<FraudAssessment> findByStudentId(int studentId);
 
     List<FraudAssessment> findByPaymentId(int paymentId);
+
+    List<FraudAssessment> findByRiskLevel(String riskLevel);
 }
 

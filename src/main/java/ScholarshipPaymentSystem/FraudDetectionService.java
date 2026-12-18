@@ -1,5 +1,4 @@
 
-
 package ScholarshipPaymentSystem;
 
 import org.springframework.stereotype.Service;
@@ -43,7 +42,6 @@ public class FraudDetectionService {
         assessment.setStudentId(payment.getStudentId());
         assessment.setTransactionReference(
                 payment.getTransactionReference());
-
         assessment.setRiskScore(Math.min(score, 100));
 
         if (score >= 50) {
@@ -64,16 +62,6 @@ public class FraudDetectionService {
         return repository.save(assessment);
     }
 
-    public List<FraudAssessment> getAllAssessments() {
-        return repository.findAll();
-    }
-
-    public List<FraudAssessment> getAssessmentsByStudentId(
-            int studentId) {
-        return repository.findByStudentId(studentId);
-    }
-
-
     public FraudAssessment recordRejectedAttempt(
             Payment payment, String reason, int score) {
 
@@ -91,4 +79,17 @@ public class FraudDetectionService {
         return repository.save(assessment);
     }
 
+    public List<FraudAssessment> getAllAssessments() {
+        return repository.findAll();
+    }
+
+    public List<FraudAssessment> getAssessmentsByStudentId(
+            int studentId) {
+        return repository.findByStudentId(studentId);
+    }
+
+    public List<FraudAssessment> getAssessmentsByRiskLevel(
+            String riskLevel) {
+        return repository.findByRiskLevel(riskLevel.toUpperCase());
+    }
 }

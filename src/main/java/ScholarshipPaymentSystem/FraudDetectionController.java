@@ -25,5 +25,10 @@ public class FraudDetectionController {
             @PathVariable int studentId) {
         return fraudDetectionService.getAssessmentsByStudentId(studentId);
     }
-}
 
+    @GetMapping("/risk/{riskLevel}")
+    public List<FraudAssessment> getAssessmentsByRiskLevel(
+            @PathVariable String riskLevel) {
+        return fraudDetectionService.getAssessmentsByRiskLevel(riskLevel);
+    }
+}
