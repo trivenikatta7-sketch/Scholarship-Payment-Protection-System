@@ -12,5 +12,6 @@ public interface FraudAssessmentRepository
     List<FraudAssessment> findByPaymentId(int paymentId);
 
     List<FraudAssessment> findByRiskLevel(String riskLevel);
-}
 
+    long countByRiskLevel(String riskLevel);
+}
