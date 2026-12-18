@@ -11,13 +11,16 @@ import java.util.List;
 public class FraudDetectionService {
 
     private final FraudAssessmentRepository repository;
+    private final NotificationService notificationService;
 
-    public FraudDetectionService(FraudAssessmentRepository repository) {
+    public FraudDetectionService(
+            FraudAssessmentRepository repository,
+            NotificationService notificationService) {
         this.repository = repository;
+        this.notificationService = notificationService;
     }
 
     private long countPreviousSuspiciousAttempts(int studentId) {
-
         return repository.findByStudentId(studentId)
                 .stream()
                 .filter(a -> a.getRiskScore() > 0)
@@ -74,7 +77,16 @@ public class FraudDetectionService {
 
         assessment.setDetectedAt(LocalDateTime.now());
 
-        return repository.save(assessment);
+        FraudAssessment saved = repository.save(assessment);
+
+        if ("HIGH".equals(saved.getRiskLevel())) {
+            notificationService.sendNotification(
+                    payment.getStudentId(),
+                    "HIGH RISK payment detected: "
+                            + payment.getTransactionReference());
+        }
+
+        return saved;
     }
 
     public FraudAssessment recordRejectedAttempt(
@@ -97,25 +109,30 @@ public class FraudDetectionService {
         assessment.setReasons(reason);
         assessment.setDetectedAt(LocalDateTime.now());
 
-        return repository.save(assessment);
+        FraudAssessment saved = repository.save(assessment);
+
+        if ("HIGH".equals(saved.getRiskLevel())) {
+            notificationService.sendNotification(
+                    payment.getStudentId(),
+                    "Suspicious payment attempt detected: " + reason);
+        }
+
+        return saved;
     }
 
     public List<FraudAssessment> getAllAssessments() {
         return repository.findAll();
     }
 
-    public List<FraudAssessment> getAssessmentsByStudentId(
-            int studentId) {
+    public List<FraudAssessment> getAssessmentsByStudentId(int studentId) {
         return repository.findByStudentId(studentId);
     }
 
-    public List<FraudAssessment> getAssessmentsByRiskLevel(
-            String riskLevel) {
+    public List<FraudAssessment> getAssessmentsByRiskLevel(String riskLevel) {
         return repository.findByRiskLevel(riskLevel.toUpperCase());
     }
 
-    public FraudAssessment updateAssessmentStatus(
-            int id, String status) {
+    public FraudAssessment updateAssessmentStatus(int id, String status) {
 
         FraudAssessment assessment = repository.findById(id)
                 .orElseThrow(() ->
@@ -128,12 +145,10 @@ public class FraudDetectionService {
         }
 
         assessment.setStatus(status);
-
         return repository.save(assessment);
     }
 
-    public List<FraudAssessment> getAssessmentsByStatus(
-            String status) {
+    public List<FraudAssessment> getAssessmentsByStatus(String status) {
         return repository.findByStatus(status.toUpperCase());
     }
 }
