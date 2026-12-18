@@ -1,4 +1,5 @@
 
+
 package ScholarshipPaymentSystem;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,4 +19,10 @@ public interface FraudAssessmentRepository
     long countByRiskLevel(String riskLevel);
 
     long countByStatus(String status);
+
+    long countByStudentId(int studentId);
+
+    long countByStudentIdAndRiskLevel(int studentId, String riskLevel);
+
+    long countByStudentIdAndStatus(int studentId, String status);
 }
